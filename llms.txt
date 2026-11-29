@@ -1,0 +1,38 @@
+# ebnmfast
+
+> Fast empirical Bayes normal means: ash, point-normal, and normal priors.
+> Independent NumPy/SciPy implementation. ebnm 1.1.42 (R) is the oracle.
+
+This file points coding agents at the canonical docs. Start with AGENTS.md.
+
+## Start here
+
+- [AGENTS.md](AGENTS.md): purpose, repo map, setup, invariants
+- [README.md](README.md): what it is, install, quickstart, parity, citations
+
+## Package
+
+- [docs/api.md](docs/api.md): API reference
+- [docs/HOW_TO_JUDGE.md](docs/HOW_TO_JUDGE.md): judging guide for agents
+- [docs/PARITY.md](docs/PARITY.md): parity documentation
+- [src/ebnmfast/](src/ebnmfast/): package source
+
+## Skill card
+
+- [SKILL.md](SKILL.md): when to use, the call, how to judge, when not to use
+
+## Project status
+
+- [CHANGELOG.md](CHANGELOG.md)
+- [CITATION.cff](CITATION.cff)
+- [LICENSE](LICENSE)
+- [NOTICE](NOTICE)
+
+## Research (frozen)
+
+- [research/PREREG-E4.md](research/PREREG-E4.md): E4 power study pre-registration
+- [research/results/E4_power.json](research/results/E4_power.json): E4 results
+
+## Site
+
+- Live: https://jgridifier.github.io/ebnmfast/

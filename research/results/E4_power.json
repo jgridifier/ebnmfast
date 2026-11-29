@@ -1,0 +1,72 @@
+{
+  "prereg": "research/PREREG-E4.md",
+  "A": 1.5,
+  "frac_effects": 0.1,
+  "B": 400,
+  "B_sf": 100,
+  "base_seed": 20261129,
+  "cells": [
+    {
+      "n": 50,
+      "scenario": "effects",
+      "flag_power": 0.1075,
+      "nulltest_power": 0.0025
+    },
+    {
+      "n": 100,
+      "scenario": "effects",
+      "flag_power": 0.1025,
+      "nulltest_power": 0.0
+    },
+    {
+      "n": 200,
+      "scenario": "effects",
+      "flag_power": 0.17,
+      "nulltest_power": 0.0075
+    },
+    {
+      "n": 500,
+      "scenario": "effects",
+      "flag_power": 0.245,
+      "nulltest_power": 0.0025
+    },
+    {
+      "n": 1000,
+      "scenario": "effects",
+      "flag_power": 0.365,
+      "nulltest_power": 0.005
+    },
+    {
+      "n": 50,
+      "scenario": "null",
+      "flag_power": 0.015,
+      "nulltest_power": 0.0
+    },
+    {
+      "n": 100,
+      "scenario": "null",
+      "flag_power": 0.01,
+      "nulltest_power": 0.0
+    },
+    {
+      "n": 200,
+      "scenario": "null",
+      "flag_power": 0.0025,
+      "nulltest_power": 0.0
+    },
+    {
+      "n": 500,
+      "scenario": "null",
+      "flag_power": 0.005,
+      "nulltest_power": 0.0
+    },
+    {
+      "n": 1000,
+      "scenario": "null",
+      "flag_power": 0.0025,
+      "nulltest_power": 0.0
+    }
+  ],
+  "flag_n_min_80pct": ">1000",
+  "nulltest_n_min_80pct": ">1000"
+}

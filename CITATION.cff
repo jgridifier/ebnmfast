@@ -1,0 +1,53 @@
+cff-version: 1.2.0
+message: "If you use ebnmfast, please cite the original methods papers below."
+title: "ebnmfast: fast empirical Bayes normal means"
+version: 0.1.0
+date-released: 2026-11-29
+repository-code: https://github.com/jgridifier/ebnmfast
+license: MIT
+authors:
+  - name: "jgridifier"
+
+references:
+  - type: article
+    title: "False discovery rates: a new deal"
+    authors:
+      - family-names: Stephens
+        given-names: Matthew
+    journal: "Biostatistics"
+    volume: 18
+    issue: 2
+    pages: "275-294"
+    year: 2017
+    doi: "10.1093/biostatistics/kxw041"
+
+  - type: article
+    title: "Empirical Bayes normal means with application to multiple hypothesis testing"
+    authors:
+      - family-names: Willwerscheid
+        given-names: Jason
+      - family-names: Carbonetto
+        given-names: Peter
+      - family-names: Stephens
+        given-names: Matthew
+    year: 2021
+    url: "https://arxiv.org/abs/2110.00152"
+    notes: "arXiv:2110.00152; published as the ebnm package vignette (JSS 2025)"
+
+  - type: article
+    title: "Large-scale optimization algorithms for sparse conditional Gaussian graphical models"
+    authors:
+      - family-names: Kim
+        given-names: Youngseok
+      - family-names: Carbonetto
+        given-names: Peter
+      - family-names: Stephens
+        given-names: Matthew
+      - family-names: Anitescu
+        given-names: Mihai
+    journal: "Journal of Computational and Graphical Statistics"
+    volume: 29
+    issue: 4
+    pages: "848-860"
+    year: 2020
+    notes: "mixsqp: mixture SQP solver"

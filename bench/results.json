@@ -1,0 +1,41 @@
+{
+  "description": "Speed benchmark: one ash fit and 10,000 bootstrap refits. NumPy active-set SQP vs R ebnm 1.1.42.",
+  "recorded_at": "2026-11-23",
+  "host": "8 vCPU shared; bootstrap with 4 workers/threads",
+  "data": "SYNTHETIC mocks (mock_a n=998, mock_b n=1702)",
+  "note": "Numbers from research-lab run 2026-11-23. Rust not kept: 2.3× speedup below the ≥5× threshold.",
+  "mocks": {
+    "mock_a": {
+      "n": 998,
+      "one_fit_ms": {
+        "numpy_median100": 3.17,
+        "R_ebnm_median20": 13.0,
+        "speedup_vs_R": 4.1
+      },
+      "refits_10000": {
+        "numpy_4procs_s": 7.15,
+        "rust_4threads_s": 3.43,
+        "note": "Rust dropped: 2.3× speedup below ≥5× keep threshold"
+      }
+    },
+    "mock_b": {
+      "n": 1702,
+      "one_fit_ms": {
+        "numpy_median100": 2.71,
+        "R_ebnm_median20": 19.0,
+        "speedup_vs_R": 7.0
+      },
+      "refits_10000": {
+        "numpy_4procs_s": 7.86,
+        "rust_4threads_s": 5.07,
+        "note": "Rust dropped: 1.5× speedup below ≥5× keep threshold"
+      }
+    }
+  },
+  "accept": {
+    "one_ash_fit_le_3ms": true,
+    "10000_refits_le_30s": true,
+    "keep_rust": false
+  },
+  "decision": "NumPy backend at 3.17 ms (Jared, 2026-11-23 7:22 PM ET: 'Keep NumPy at 3.17 ms')"
+}

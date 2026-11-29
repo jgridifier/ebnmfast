@@ -1,0 +1,16 @@
+ebnmfast — fast empirical Bayes normal means
+============================================
+
+Built by AI coding agents from the published papers:
+  Stephens (2017), Biostatistics 18(2):275–294
+  Willwerscheid, Carbonetto & Stephens (2021/2025), arXiv:2110.00152
+  Kim, Carbonetto, Stephens & Anitescu (2020), JCGS 29(4):848–860
+
+The R package ebnm 1.1.42 (and mixsqp 0.3.54) was run only as a black-box
+oracle on synthetic inputs, to compare numeric outputs. No ebnm source code
+was copied, translated, or derived from.
+
+This is an independent implementation, benchmarked against the original.
+The methods are the work of their authors; please cite the papers above.
+
+ebnmfast is released under the MIT License.
