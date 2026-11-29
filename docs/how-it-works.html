@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>How it works · ebnmfast</title>
+<meta name="description" content="How ebnmfast works: intuition and math">
+<link rel="icon" href="assets/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="assets/logo-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Roboto+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="assets/site.css">
+<link rel="alternate" type="text/plain" href="https://github.com/jgridifier/ebnmfast/blob/main/llms.txt" title="llms.txt">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+</head>
+<body>
+<header class="topbar"><div class="in">
+<a class="wordmark" href="index.html"><img src="assets/logo.png" alt="" width="32" height="32"><span>ebnmfast</span></a>
+<nav class="nav" aria-label="Site">
+<a href="index.html">Overview</a>
+<a href="how-it-works.html">How it works</a>
+<a href="quickstart.html">Quickstart</a>
+<a href="example.html">Worked example</a>
+<a href="judging.html">How to judge</a>
+<a href="benchmarks.html">Benchmarks</a>
+<a href="api.html">API</a>
+<a href="provenance.html">Provenance</a>
+<a href="cite.html">Cite &amp; changelog</a>
+<a href="https://github.com/jgridifier/ebnmfast">GitHub</a>
+</nav>
+</div></header>
+<section class="hero">
+<p class="eyebrow">How it works</p>
+<h1>Adaptive shrinkage via a learned normal scale-mixture</h1>
+<p class="lede">The model assumes x<sub>i</sub> = θ<sub>i</sub> + ε<sub>i</sub> where ε<sub>i</sub> ~ N(0, s<sub>i</sub>²) and θ<sub>i</sub> ~ g, and learns g from the data by maximum marginal likelihood.</p>
+</section>
+<main>
+<article class="prose">
+<nav class="toc" aria-label="On this page"><a href="#intuition">The intuition</a><a href="#math">The math</a><a href="#null">The null and the test</a><a href="#assumptions">Assumptions</a></nav>
+<h2 id="intuition">The intuition</h2>
+<p>Each observed estimate x is a true effect θ plus Gaussian noise. If we knew nothing about θ we would take x at face value, but most units are probably null. The key insight (Stephens 2017) is to model θ as drawn from a mixture of normals — allowing a large spike at zero plus a few wider components — and to fit that mixture to all units at once. Each unit then borrows strength from the others: noisy or small-magnitude estimates are shrunk toward zero, while large estimates survive. The result is a posterior for each θ that reflects both the unit's own observation and the global signal strength.</p>
+<figure>
+<img src="assets/example-fit.png" alt="Observed x vs posterior mean: flagged units highlighted" style="width:100%;border-radius:4px;">
+<figcaption><b>Figure 1.</b> Observed estimates x<sub>i</sub> (x-axis) versus posterior means E[θ<sub>i</sub>&nbsp;|&nbsp;x] (y-axis) on SYNTHETIC data with 12% true effects at θ&nbsp;≈&nbsp;2.5. Flagged units (lfsr&nbsp;&lt;&nbsp;0.05) are highlighted in blue; the rest are shrunk to near zero.</figcaption>
+</figure>
+<h2 id="math">The math</h2>
+<p>Write inline math as \( x_t \) and display math between double dollars:</p>
+$$ D = \frac{\sum (s_{ij}+s_{jk})\,(1-\theta_{ijk}/180)}{\sum (s_{ij}+s_{jk})} $$
+<p>The marginal likelihood for unit \(i\) under mixture weights \(\pi\) and component scales \(\sigma_k\) is \( p(x_i \mid \pi) = \sum_k \pi_k \, \mathcal{N}(x_i; 0, s_i^2 + \sigma_k^2) \). The mixture weights are found by maximising \( \sum_i \log p(x_i \mid \pi) \) subject to \(\pi \geq 0\), \(\sum_k \pi_k = 1\) using the mixsqp active-set SQP algorithm (Kim et al. 2020). The scale grid \(\{\sigma_k\}\) is chosen by the KL-bound rule (Willwerscheid et al. 2021 Appendix): the smallest grid that covers every scale detectable from n units. The posterior for unit \(i\) is a mixture of normals: $$ p(\theta_i \mid x_i) = \sum_k w_{ik} \, \mathcal{N}\!\left(\theta_i;\, \frac{x_i \sigma_k^2}{s_i^2 + \sigma_k^2},\, \frac{s_i^2 \sigma_k^2}{s_i^2 + \sigma_k^2}\right) $$ where \(w_{ik} \propto \pi_k \mathcal{N}(x_i; 0, s_i^2 + \sigma_k^2)\). The local false sign rate is \( \text{lfsr}_i = \min\!\left(\Pr(\theta_i \leq 0 \mid x_i),\, \Pr(\theta_i \geq 0 \mid x_i)\right) \).</p>
+<h2 id="null">The null and the test</h2>
+<p>Under the null that all effects are zero, the sign of each observation is exchangeable. For the ash model (symmetric prior, mode=0) the marginal log-likelihood is invariant to sign-flipping of x — because N(−x; 0, σ²) = N(x; 0, σ²) — so the test uses the <b>sum of posterior means for flagged units</b> (lfsr&nbsp;&lt;&nbsp;0.05) as the test statistic. When signs of x are flipped, posterior means flip sign but flag membership remains unchanged (since lfsr depends only on |x|). The null distribution is the distribution of \(T = \sum_{\text{flagged}} s_i \cdot \hat{\mu}_i\) for independent random \(s_i \in \{\pm 1\}\), simulated by B draws. No model refitting is needed. The test has power only against <em>net directional</em> effects.</p>
+<h2 id="assumptions">Assumptions</h2>
+<ul><li><b>Independent observations.</b> The model assumes x<sub>i</sub> are conditionally independent given θ<sub>i</sub>. Correlated observations (e.g. from a single panel row with autocorrelation) violate this.</li><li><b>Gaussian noise.</b> x<sub>i</sub> | θ<sub>i</sub> ~ N(θ<sub>i</sub>, s<sub>i</sub>²). The standard errors s<sub>i</sub> must be known (or well-estimated); underestimated s leads to too many flags.</li></ul>
+</article>
+</main>
+<footer class="foot"><div class="in">
+<div><h4>ebnmfast</h4><p>Fast empirical Bayes normal means in pure Python</p><p>MIT licensed. Nothing here is published to a package index until the maintainer says so.</p></div>
+<div><h4>For humans</h4><a href="quickstart.html">Quickstart</a><a href="judging.html">How to judge the output</a><a href="benchmarks.html">Benchmarks</a><a href="provenance.html">Provenance</a></div>
+<div><h4>For agents</h4><a href="https://github.com/jgridifier/ebnmfast/blob/main/AGENTS.md">AGENTS.md</a><a href="https://github.com/jgridifier/ebnmfast/blob/main/llms.txt">llms.txt</a><a href="https://github.com/jgridifier/ebnmfast/blob/main/docs/api.md">docs/api.md</a><a href="https://github.com/jgridifier/ebnmfast/blob/main/docs/HOW_TO_JUDGE.md">docs/HOW_TO_JUDGE.md</a></div>
+<div><h4>Project</h4><a href="https://github.com/jgridifier/ebnmfast">Repository</a><a href="https://github.com/jgridifier/ebnmfast/blob/main/CHANGELOG.md">Changelog</a><a href="https://github.com/jgridifier/ebnmfast/blob/main/CITATION.cff">CITATION.cff</a><a href="https://github.com/jgridifier/ebnmfast/blob/main/NOTICE">NOTICE</a></div>
+</div></footer>
+<script src="assets/site.js"></script>
+</body>
+</html>

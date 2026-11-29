@@ -13,6 +13,9 @@ Determine the minimum number of units *n* at which ebnmfast achieves ≥ 80% pow
 1. **Flag criterion** — flag at least one true effect (lfsr < 0.05) when 10% of units have a
    real effect of size A = 1.5 standard deviations.
 2. **Null-test criterion** — reject the sign-flip null at p < 0.05 under the same DGP.
+   Test statistic: sum of posterior means for flagged units (lfsr < 0.05).  Flipping
+   the sign of x_i flips its posterior mean; flags (determined by |x_i|) are invariant.
+   The null distribution is Σ_flagged sᵢ·pmᵢ for independent sᵢ ∈ {±1} (no model refit).
 
 Also check the false-positive rate (size) under the pure null.
 

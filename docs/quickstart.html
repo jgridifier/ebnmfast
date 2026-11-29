@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quickstart · ebnmfast</title>
+<meta name="description" content="Install and run ebnmfast">
+<link rel="icon" href="assets/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="assets/logo-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Roboto+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="assets/site.css">
+<link rel="alternate" type="text/plain" href="https://github.com/jgridifier/ebnmfast/blob/main/llms.txt" title="llms.txt">
+
+</head>
+<body>
+<header class="topbar"><div class="in">
+<a class="wordmark" href="index.html"><img src="assets/logo.png" alt="" width="32" height="32"><span>ebnmfast</span></a>
+<nav class="nav" aria-label="Site">
+<a href="index.html">Overview</a>
+<a href="how-it-works.html">How it works</a>
+<a href="quickstart.html">Quickstart</a>
+<a href="example.html">Worked example</a>
+<a href="judging.html">How to judge</a>
+<a href="benchmarks.html">Benchmarks</a>
+<a href="api.html">API</a>
+<a href="provenance.html">Provenance</a>
+<a href="cite.html">Cite &amp; changelog</a>
+<a href="https://github.com/jgridifier/ebnmfast">GitHub</a>
+</nav>
+</div></header>
+<section class="hero">
+<p class="eyebrow">Quickstart</p>
+<h1>Run it in a minute</h1>
+<p class="lede">Install from source, run the 15-line agent quickstart, read the verdict.</p>
+</section>
+<main>
+<article class="prose">
+<h2>Install</h2>
+<pre><code>git clone https://github.com/jgridifier/ebnmfast.git
+cd ebnmfast
+pip install -e ".[fast]"</code></pre>
+<p>Not on a package index yet: releases need the maintainer's explicit go.</p>
+<h2>First run</h2>
+<p>This is <code>examples/agent_quickstart.py</code>. CI runs it on every push.</p>
+<pre><code>import numpy as np
+from ebnmfast import ebnm
+
+rng = np.random.default_rng(42)
+n = 500
+theta = np.where(rng.random(n) < 0.10, rng.normal(2.5, 0.5, n), 0.0)
+x = theta + rng.standard_normal(n)
+s = np.ones(n)
+
+fit = ebnm(x, s)
+print(f"flags={fit.flags.sum()}  loglik={fit.loglik:.2f}  pi0={fit.pi0:.3f}")
+print(fit.diagnostics())
+print(fit.null_test(B=50, seed=0))</code></pre>
+<h2>What you should see</h2>
+<pre><code>flags=5  loglik=-830.85  pi0=0.531
+verdict: warn
+  [WARN] n_minimum: n=500 is below the pre-registered minimum of 1000 ...
+  [WARN] s_constant: all measurement uncertainties are identical ...
+  [PASS] pi0_high: pi0=0.5307 < 0.98 (value=0.5307 (threshold 0.98))
+  [PASS] ll_normal_gap: ash vs normal loglik gap 3.95 is small ...
+  [WARN] lfsr_calibration: known limitation: lfsr calibration was off by 5.4 points ...
+verdict: warn
+  [WARN] sign_flip_null: borderline: p=0.0980 (0.05–0.20) ...</code></pre>
+<div class="callout"><p><b>Next:</b> read <a href="judging.html">how to judge the output</a> before you trust a result.</p></div>
+</article>
+</main>
+<footer class="foot"><div class="in">
+<div><h4>ebnmfast</h4><p>Fast empirical Bayes normal means in pure Python</p><p>MIT licensed. Nothing here is published to a package index until the maintainer says so.</p></div>
+<div><h4>For humans</h4><a href="quickstart.html">Quickstart</a><a href="judging.html">How to judge the output</a><a href="benchmarks.html">Benchmarks</a><a href="provenance.html">Provenance</a></div>
+<div><h4>For agents</h4><a href="https://github.com/jgridifier/ebnmfast/blob/main/AGENTS.md">AGENTS.md</a><a href="https://github.com/jgridifier/ebnmfast/blob/main/llms.txt">llms.txt</a><a href="https://github.com/jgridifier/ebnmfast/blob/main/docs/api.md">docs/api.md</a><a href="https://github.com/jgridifier/ebnmfast/blob/main/docs/HOW_TO_JUDGE.md">docs/HOW_TO_JUDGE.md</a></div>
+<div><h4>Project</h4><a href="https://github.com/jgridifier/ebnmfast">Repository</a><a href="https://github.com/jgridifier/ebnmfast/blob/main/CHANGELOG.md">Changelog</a><a href="https://github.com/jgridifier/ebnmfast/blob/main/CITATION.cff">CITATION.cff</a><a href="https://github.com/jgridifier/ebnmfast/blob/main/NOTICE">NOTICE</a></div>
+</div></footer>
+<script src="assets/site.js"></script>
+</body>
+</html>

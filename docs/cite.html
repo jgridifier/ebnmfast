@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cite and changelog · ebnmfast</title>
+<meta name="description" content="How to cite ebnmfast and what changed">
+<link rel="icon" href="assets/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="assets/logo-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Roboto+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="assets/site.css">
+<link rel="alternate" type="text/plain" href="https://github.com/jgridifier/ebnmfast/blob/main/llms.txt" title="llms.txt">
+
+</head>
+<body>
+<header class="topbar"><div class="in">
+<a class="wordmark" href="index.html"><img src="assets/logo.png" alt="" width="32" height="32"><span>ebnmfast</span></a>
+<nav class="nav" aria-label="Site">
+<a href="index.html">Overview</a>
+<a href="how-it-works.html">How it works</a>
+<a href="quickstart.html">Quickstart</a>
+<a href="example.html">Worked example</a>
+<a href="judging.html">How to judge</a>
+<a href="benchmarks.html">Benchmarks</a>
+<a href="api.html">API</a>
+<a href="provenance.html">Provenance</a>
+<a href="cite.html">Cite &amp; changelog</a>
+<a href="https://github.com/jgridifier/ebnmfast">GitHub</a>
+</nav>
+</div></header>
+<section class="hero">
+<p class="eyebrow">Cite &amp; changelog</p>
+<h1>Cite the method, and the code</h1>
+<p class="lede">Please cite the original papers first. The software citation is in <a href="https://github.com/jgridifier/ebnmfast/blob/main/CITATION.cff">CITATION.cff</a>.</p>
+</section>
+<main>
+<article class="prose">
+<h2>Cite the method</h2>
+<ul><li>Stephens, M. (2017). False discovery rates: a new deal. <i>Biostatistics</i> 18(2):275–294. doi:10.1093/biostatistics/kxw041<br>Willwerscheid, J., Carbonetto, P., &amp; Stephens, M. (2021). Empirical Bayes normal means with application to multiple hypothesis testing. arXiv:2110.00152.<br>Kim, Y., Carbonetto, P., Stephens, M., &amp; Anitescu, M. (2020). Large-scale optimization algorithms for sparse conditional Gaussian graphical models. <i>JCGS</i> 29(4):848–860.</li></ul>
+<h2>Cite the software</h2>
+<pre><code>@software{ebnmfast2026,
+  title   = {ebnmfast: fast empirical {Bayes} normal means},
+  author  = {jgridifier},
+  year    = {2026},
+  url     = {https://github.com/jgridifier/ebnmfast},
+  version = {0.1.0}
+}</code></pre>
+<h2>Changelog</h2>
+<p>Full history: <a href="https://github.com/jgridifier/ebnmfast/blob/main/CHANGELOG.md">CHANGELOG.md</a>.</p>
+<h3>0.1.0 — 2026-11-29 <span class="chip pass">latest</span></h3>
+<ul><li>Initial release: ash, point-normal, and normal priors; NumPy SQP backend (3.17 ms/fit at n≈1,000); diagnostics() and null_test(); pre-registered power study.</li></ul>
+</article>
+</main>
+<footer class="foot"><div class="in">
+<div><h4>ebnmfast</h4><p>Fast empirical Bayes normal means in pure Python</p><p>MIT licensed. Nothing here is published to a package index until the maintainer says so.</p></div>
+<div><h4>For humans</h4><a href="quickstart.html">Quickstart</a><a href="judging.html">How to judge the output</a><a href="benchmarks.html">Benchmarks</a><a href="provenance.html">Provenance</a></div>
+<div><h4>For agents</h4><a href="https://github.com/jgridifier/ebnmfast/blob/main/AGENTS.md">AGENTS.md</a><a href="https://github.com/jgridifier/ebnmfast/blob/main/llms.txt">llms.txt</a><a href="https://github.com/jgridifier/ebnmfast/blob/main/docs/api.md">docs/api.md</a><a href="https://github.com/jgridifier/ebnmfast/blob/main/docs/HOW_TO_JUDGE.md">docs/HOW_TO_JUDGE.md</a></div>
+<div><h4>Project</h4><a href="https://github.com/jgridifier/ebnmfast">Repository</a><a href="https://github.com/jgridifier/ebnmfast/blob/main/CHANGELOG.md">Changelog</a><a href="https://github.com/jgridifier/ebnmfast/blob/main/CITATION.cff">CITATION.cff</a><a href="https://github.com/jgridifier/ebnmfast/blob/main/NOTICE">NOTICE</a></div>
+</div></footer>
+<script src="assets/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>How to judge the output · ebnmfast</title>
+<meta name="description" content="How to judge ebnmfast output: diagnostics, nulls, failure modes, minimum data">
+<link rel="icon" href="assets/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="assets/logo-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Roboto+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="assets/site.css">
+<link rel="alternate" type="text/plain" href="https://github.com/jgridifier/ebnmfast/blob/main/llms.txt" title="llms.txt">
+
+</head>
+<body>
+<header class="topbar"><div class="in">
+<a class="wordmark" href="index.html"><img src="assets/logo.png" alt="" width="32" height="32"><span>ebnmfast</span></a>
+<nav class="nav" aria-label="Site">
+<a href="index.html">Overview</a>
+<a href="how-it-works.html">How it works</a>
+<a href="quickstart.html">Quickstart</a>
+<a href="example.html">Worked example</a>
+<a href="judging.html">How to judge</a>
+<a href="benchmarks.html">Benchmarks</a>
+<a href="api.html">API</a>
+<a href="provenance.html">Provenance</a>
+<a href="cite.html">Cite &amp; changelog</a>
+<a href="https://github.com/jgridifier/ebnmfast">GitHub</a>
+</nav>
+</div></header>
+<section class="hero">
+<p class="eyebrow">How to judge the output</p>
+<h1>Trust it only when the checks say so</h1>
+<p class="lede">Every result comes with <code>.diagnostics()</code> and <code>.null_test()</code>, each returning pass, warn or fail with a reason. This page says what each one means.</p>
+</section>
+<main>
+<article class="prose">
+<nav class="toc" aria-label="On this page"><a href="#diagnostics">Diagnostics</a><a href="#null">The null test</a><a href="#failure">Failure modes</a><a href="#minimum">Minimum data size</a><a href="#notuse">When not to use it</a></nav>
+<h2 id="diagnostics">Diagnostics</h2>
+<div class="table-wrap"><table>
+<tr><th>Check</th><th>What it looks at</th><th>Pass</th><th>Warn</th><th>Fail</th></tr>
+<tr><td><code>n_minimum</code></td><td>n vs power-study minimum (1,000)</td><td><span class="chip pass">pass</span> n ≥ 1,000</td><td><span class="chip warn">warn</span> n &lt; 1,000</td><td>—</td></tr>
+<tr><td><code>s_constant</code></td><td>variability of measurement uncertainties</td><td><span class="chip pass">pass</span> s values vary</td><td><span class="chip warn">warn</span> all s identical</td><td>—</td></tr>
+<tr><td><code>pi0_high</code></td><td>null fraction π₀</td><td><span class="chip pass">pass</span> π₀ &lt; 0.98</td><td><span class="chip warn">warn</span> π₀ ≥ 0.98 (nothing to find)</td><td>—</td></tr>
+<tr><td><code>ll_normal_gap</code></td><td>ash vs normal log-likelihood gap</td><td><span class="chip pass">pass</span> gap &lt; 10</td><td><span class="chip warn">warn</span> gap ≥ 10 (heavy tails present)</td><td>—</td></tr>
+<tr><td><code>lfsr_calibration</code></td><td>known calibration limitation</td><td>—</td><td><span class="chip warn">warn</span> always (5.4-pt miss in 0.2–0.5 bin)</td><td>—</td></tr>
+</table></div>
+<h2 id="null">The null test</h2>
+<p><code>.null_test(B=200)</code> runs a sign-flip test on T&nbsp;=&nbsp;Σ&nbsp;posterior_mean[flags]. Under the null that all effects are zero, signs are exchangeable; the null distribution is simulated by flipping each flagged unit's sign B times. <span class="chip pass">pass</span>&nbsp;=&nbsp;p&nbsp;&lt;&nbsp;0.05 (directional signal); <span class="chip warn">warn</span>&nbsp;=&nbsp;p in [0.05,&nbsp;0.20); <span class="chip fail">fail</span>&nbsp;=&nbsp;p&nbsp;≥&nbsp;0.20 or no flags.</p>
+<div class="callout"><p><b>Reading the p-value.</b> A <span class="chip pass">pass</span> (p&nbsp;&lt;&nbsp;0.05) means the flagged effects consistently point in one direction — evidence of real directional effects. A <span class="chip fail">fail</span> does not mean there are no effects; balanced bidirectional effects (some positive, some negative) will also fail this test. Use <code>pi0_high</code> and <code>ll_normal_gap</code> from diagnostics to assess signal strength in that case.</p></div>
+<h2 id="failure">Failure modes</h2>
+<ul><li><b>All effects shrunk to zero (pi0 ≈ 1).</b> Occurs when the signal is too weak (small n, small effect size, high noise). Check: <code>pi0_high</code> warn and no flags.</li></ul>
+<h2 id="minimum">Minimum data size</h2>
+<p>From the pre-registered power study (<a href="https://github.com/jgridifier/ebnmfast/blob/main/research/results/E4_power.json">results</a>):</p>
+<div class="cards"><div class="card"><div class="k">Minimum</div><div class="v">≥ 1,000 units</div><p>Pre-registered conservative minimum. 80% flag power was not reached on the tested grid {50,100,200,500,1000} at A=1.5σ.</p></div></div>
+<figure>
+<div class="chart lines"
+     data-x='[50,100,200,500,1000]'
+     data-ref="0.8"
+     data-xlabel="n (units)"
+     data-ylabel="Flag power"
+     data-series='[{"name":"flag ≥1 true effect","y":[0.107,0.102,0.170,0.245,0.365]}]'></div>
+<figcaption><b>Figure 1.</b> Flag power vs n from the pre-registered power study (PREREG-E4.md). Effect size A=1.5σ, 10% true effects. 80% power was not reached; highest rate was 36.5% at n=1,000.</figcaption>
+</figure>
+<h2 id="notuse">When not to use it</h2>
+<ul><li><b>n &lt; 100:</b> too few units for the mixture prior to identify any components reliably.</li></ul>
+<p>Agents read the same content in <a href="https://github.com/jgridifier/ebnmfast/blob/main/docs/HOW_TO_JUDGE.md">docs/HOW_TO_JUDGE.md</a>.</p>
+</article>
+</main>
+<footer class="foot"><div class="in">
+<div><h4>ebnmfast</h4><p>Fast empirical Bayes normal means in pure Python</p><p>MIT licensed. Nothing here is published to a package index until the maintainer says so.</p></div>
+<div><h4>For humans</h4><a href="quickstart.html">Quickstart</a><a href="judging.html">How to judge the output</a><a href="benchmarks.html">Benchmarks</a><a href="provenance.html">Provenance</a></div>
+<div><h4>For agents</h4><a href="https://github.com/jgridifier/ebnmfast/blob/main/AGENTS.md">AGENTS.md</a><a href="https://github.com/jgridifier/ebnmfast/blob/main/llms.txt">llms.txt</a><a href="https://github.com/jgridifier/ebnmfast/blob/main/docs/api.md">docs/api.md</a><a href="https://github.com/jgridifier/ebnmfast/blob/main/docs/HOW_TO_JUDGE.md">docs/HOW_TO_JUDGE.md</a></div>
+<div><h4>Project</h4><a href="https://github.com/jgridifier/ebnmfast">Repository</a><a href="https://github.com/jgridifier/ebnmfast/blob/main/CHANGELOG.md">Changelog</a><a href="https://github.com/jgridifier/ebnmfast/blob/main/CITATION.cff">CITATION.cff</a><a href="https://github.com/jgridifier/ebnmfast/blob/main/NOTICE">NOTICE</a></div>
+</div></footer>
+<script src="assets/site.js"></script>
+</body>
+</html>

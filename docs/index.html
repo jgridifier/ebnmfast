@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ebnmfast: Fast empirical Bayes normal means in pure Python</title>
+<meta name="description" content="Fast empirical Bayes normal means in pure Python">
+<link rel="icon" href="assets/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="assets/logo-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Roboto+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="assets/site.css">
+<link rel="alternate" type="text/plain" href="https://github.com/jgridifier/ebnmfast/blob/main/llms.txt" title="llms.txt">
+
+</head>
+<body>
+<header class="topbar"><div class="in">
+<a class="wordmark" href="index.html"><img src="assets/logo.png" alt="" width="32" height="32"><span>ebnmfast</span></a>
+<nav class="nav" aria-label="Site">
+<a href="index.html">Overview</a>
+<a href="how-it-works.html">How it works</a>
+<a href="quickstart.html">Quickstart</a>
+<a href="example.html">Worked example</a>
+<a href="judging.html">How to judge</a>
+<a href="benchmarks.html">Benchmarks</a>
+<a href="api.html">API</a>
+<a href="provenance.html">Provenance</a>
+<a href="cite.html">Cite &amp; changelog</a>
+<a href="https://github.com/jgridifier/ebnmfast">GitHub</a>
+</nav>
+</div></header>
+<section class="hero">
+<p class="eyebrow">Empirical Bayes · Normal Means</p>
+<h1>Shrink noisy estimates with a learned prior</h1>
+<p class="lede">ebnmfast fits a normal scale-mixture prior to a vector of noisy effect estimates using an active-set SQP solver, then returns posterior means, standard deviations, 90% credible intervals, local false sign rates, and a flag for every unit whose lfsr falls below 0.05. Three prior families are supported: ash (normal scale-mixture), point-normal, and normal.</p>
+<div class="cta"><a class="btn primary" href="quickstart.html">Get started</a><a class="btn" href="how-it-works.html">How it works</a><a class="btn" href="https://github.com/jgridifier/ebnmfast">View on GitHub</a></div>
+<p class="meta">v0.1.0 · source install only · synthetic and public data only</p>
+</section>
+<div class="hero-figure"><figure>
+<!-- HERO FIGURE: a Grok Imagine image (assets/hero.jpg) or a real plot from the package. Never a hand-drawn SVG. -->
+<img src="assets/hero.jpg" alt="ebnmfast hero: posterior shrinkage of effect estimates" style="width:100%;border-radius:8px;">
+<figcaption>Posterior means (blue dots) shrink flagged estimates toward the prior. Units with lfsr &lt; 0.05 are highlighted; the rest (grey) are consistent with no effect.</figcaption>
+</figure></div>
+<main>
+<article class="prose">
+<!-- OVERVIEW. Three short sections: what it does, why it matters, where to go next. -->
+<h2>What it does</h2>
+<p>Given a vector of observed estimates x and their standard errors s, ebnmfast fits an empirical prior g over true effects θ by maximum marginal likelihood, then computes posterior summaries for each unit: mean, standard deviation, 90% equal-tail credible interval, local false sign rate (lfsr), and a boolean flag where lfsr &lt; 0.05.</p>
+<div class="cards">
+  <div class="card"><div class="k">Parity</div><div class="v">1,260&nbsp;/&nbsp;1,260</div><p>checks match the original implementation</p></div>
+  <div class="card"><div class="k">Speed</div><div class="v">4–7×</div><p>faster than the original at the target size</p></div>
+  <div class="card"><div class="k">Backend</div><div class="v">NumPy SQP</div><p>chosen by benchmark, not by default</p></div>
+</div>
+<h2>Why it matters</h2>
+<p>Empirical Bayes shrinkage improves on naive z-score thresholding by adapting the prior to the data, reducing both false positives and unnecessary shrinkage of large true effects. ebnmfast brings the method to pure Python at 3–7 ms per fit for ~1,000 units, making it practical inside loops and agent workflows.</p>
+<div class="callout blue"><p><b>Original method.</b> The method is by Stephens (2017, <i>Biostatistics</i>), with the mixture prior and solver described in Willwerscheid, Carbonetto &amp; Stephens (2021, arXiv:2110.00152) and Kim et al. (2020, <i>JCGS</i>), implemented in the R package <a href="https://github.com/stephenslab/ebnm">ebnm</a>. This library is an independent implementation; see <a href="provenance.html">Provenance</a>.</p></div>
+<h2>Where to go next</h2>
+<div class="cards">
+  <a class="card" href="how-it-works.html"><h3>How it works</h3><p>The intuition first, then the math.</p></a>
+  <a class="card" href="quickstart.html"><h3>Quickstart</h3><p>Install from source and run it in under a minute.</p></a>
+  <a class="card" href="example.html"><h3>Worked example</h3><p>One real run, start to finish, with its plots.</p></a>
+  <a class="card" href="judging.html"><h3>How to judge the output</h3><p>Diagnostics, null tests, failure modes, minimum data.</p></a>
+  <a class="card" href="benchmarks.html"><h3>Benchmarks</h3><p>Parity against the original and speed charts.</p></a>
+  <a class="card" href="api.html"><h3>API reference</h3><p>Every public function, its inputs and outputs.</p></a>
+</div>
+<p class="agents-note">Coding agents: start with <a href="https://github.com/jgridifier/ebnmfast/blob/main/AGENTS.md">AGENTS.md</a> and <a href="https://github.com/jgridifier/ebnmfast/blob/main/llms.txt">llms.txt</a>.</p>
+</article>
+</main>
+<footer class="foot"><div class="in">
+<div><h4>ebnmfast</h4><p>Fast empirical Bayes normal means in pure Python</p><p>MIT licensed. Nothing here is published to a package index until the maintainer says so.</p></div>
+<div><h4>For humans</h4><a href="quickstart.html">Quickstart</a><a href="judging.html">How to judge the output</a><a href="benchmarks.html">Benchmarks</a><a href="provenance.html">Provenance</a></div>
+<div><h4>For agents</h4><a href="https://github.com/jgridifier/ebnmfast/blob/main/AGENTS.md">AGENTS.md</a><a href="https://github.com/jgridifier/ebnmfast/blob/main/llms.txt">llms.txt</a><a href="https://github.com/jgridifier/ebnmfast/blob/main/docs/api.md">docs/api.md</a><a href="https://github.com/jgridifier/ebnmfast/blob/main/docs/HOW_TO_JUDGE.md">docs/HOW_TO_JUDGE.md</a></div>
+<div><h4>Project</h4><a href="https://github.com/jgridifier/ebnmfast">Repository</a><a href="https://github.com/jgridifier/ebnmfast/blob/main/CHANGELOG.md">Changelog</a><a href="https://github.com/jgridifier/ebnmfast/blob/main/CITATION.cff">CITATION.cff</a><a href="https://github.com/jgridifier/ebnmfast/blob/main/NOTICE">NOTICE</a></div>
+</div></footer>
+<script src="assets/site.js"></script>
+</body>
+</html>
