@@ -3,7 +3,7 @@
 ## Original implementation
 
 Oracle: **ebnm 1.1.42** (R, with mixsqp 0.3.54, R 4.5.3), run as a black-box
-program on SYNTHETIC Q2-like data (seed 20261113). R is not installed in CI.
+program on SYNTHETIC mock data (seed 20261113). R is not installed in CI.
 Recorded 2026-11-23.
 
 ## Results (oracle grid)

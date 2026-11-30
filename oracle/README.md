@@ -6,7 +6,7 @@ recorded in `docs/PARITY.md`.
 ## What was done
 
 ebnm 1.1.42 (R package, with mixsqp 0.3.54, R 4.5.3) was run as a black-box
-oracle on SYNTHETIC Q2-like mock data (seed 20261113) during the port's
+oracle on SYNTHETIC mock data (seed 20261113) during the port's
 validation phase (2026-11-23). The script that produced the fixtures was
 `runs/2026-11-23-build/ebnm/oracle/make_fixtures.R` in the research-lab
 repository.
