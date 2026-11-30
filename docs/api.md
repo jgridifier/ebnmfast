@@ -40,7 +40,7 @@ Returns a `Report` with five `Check` objects. See [HOW_TO_JUDGE.md](HOW_TO_JUDGE
 
 | Check name | Verdict | Condition |
 |---|---|---|
-| `n_minimum` | warn | n < 1,000 (pre-registered power-study minimum) |
+| `n_minimum` | warn | n < 5,000 (pre-registered power-study minimum for 80% flag power) |
 | `s_constant` | warn | all s values identical (CV < 0.001) |
 | `pi0_high` | warn | pi0 > 0.98 |
 | `ll_normal_gap` | warn | ash loglik exceeds normal loglik by > 10 |

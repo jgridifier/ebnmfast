@@ -2,6 +2,11 @@
 
 All notable changes to ebnmfast.
 
+## Unreleased
+- Power study extension (PREREG-E4b.md, pre-registered before the run): flag power 0.555 / 0.807 / 0.948 at n = 2,000 / 5,000 / 10,000, so `n_minimum` is now 5,000 (was 1,000, a conservative placeholder). Sign-flip null-test power stays low (0.335 at n = 10,000).
+- Docs: worked-example output corrected to the real output (the heavy-tail check warns).
+- Removed stray internal labels from the parity notes.
+
 ## 0.1.0 — 2026-11-29
 
 Initial release.

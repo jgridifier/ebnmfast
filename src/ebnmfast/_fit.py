@@ -8,11 +8,11 @@ import numpy as np
 
 from ._judging import Check, Report
 
-# Power-study minimum (pre-registered, PREREG-E4.md, results in research/results/E4_power.json).
-# At A=1.5 (1.5σ true effects), 10% fraction, B=400 reps: 80% flag power was NOT reached
-# on the tested grid {50,100,200,500,1000}.  Highest flag power: 36.5% at n=1000.
-# Conservative minimum set to 1000 (the largest tested n).
-_N_MIN_80PCT = 1000  # minimum n for ≥50% power to flag at least one true 1.5σ effect
+# Power-study minimum (pre-registered: PREREG-E4.md and its extension PREREG-E4b.md; results in
+# research/results/E4_power.json and E4b_power.json). At A=1.5 (1.5σ true effects), 10% fraction,
+# B=400 reps: flag power (>= 1 true effect flagged) is 0.365 at n=1000, 0.555 at n=2000,
+# 0.807 at n=5000 and 0.948 at n=10000, so 80% is first reached at n=5000.
+_N_MIN_80PCT = 5000  # smallest tested n with >= 80% power to flag at least one true 1.5σ effect
 
 
 @dataclass

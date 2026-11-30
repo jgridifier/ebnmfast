@@ -46,8 +46,9 @@ print(fit.null_test(B=200)) # sign-flip test on directional signal
 miscalibration in the 0.2–0.5 lfsr bin on the validation dataset). Flags at
 lfsr < 0.05 are reliable (1.9% wrong-sign rate).
 
-**Minimum n:** 1,000 units. At the pre-registered effect size (A = 1.5σ, 10% true
-effects), flag power was 36.5% at n = 1,000. See `research/results/E4_power.json`.
+**Minimum n:** 5,000 units. At the pre-registered effect size (A = 1.5σ, 10% true
+effects), flag power was 36.5% at n = 1,000 and 80.7% at n = 5,000. See
+`research/results/E4_power.json` and `E4b_power.json`.
 
 ## When not to use it
 

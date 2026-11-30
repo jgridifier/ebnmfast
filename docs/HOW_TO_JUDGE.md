@@ -20,7 +20,7 @@ always `warn`). A `fail` verdict on any other check means do not trust the resul
 
 | Check | What it looks at | Pass | Warn | Fail |
 |---|---|---|---|---|
-| `n_minimum` | n vs power-study minimum | n ≥ 1,000 | n < 1,000 | — |
+| `n_minimum` | n vs power-study minimum | n ≥ 5,000 | n < 5,000 | — |
 | `s_constant` | variability of s values | s values vary | all s identical | — |
 | `pi0_high` | null fraction π₀ | π₀ < 0.98 | π₀ ≥ 0.98 | — |
 | `ll_normal_gap` | ash vs normal loglik gap | gap < 10 | gap ≥ 10 | — |
@@ -28,9 +28,9 @@ always `warn`). A `fail` verdict on any other check means do not trust the resul
 
 ### n_minimum
 
-**Minimum n for 80% power: not reached on the tested grid.**
+**Minimum n for 80% flag power: 5,000 units (null-test power: not reached up to 10,000).**
 
-Pre-registered power study (PREREG-E4.md, results in research/results/E4_power.json):
+Pre-registered power study (PREREG-E4.md, results in research/results/E4_power.json; extended to larger n by PREREG-E4b.md, results in research/results/E4b_power.json):
 at A = 1.5σ (1.5 standard deviation effects), 10% true effects, B = 400 reps:
 
 | n | flag power | null-test power |
@@ -40,12 +40,17 @@ at A = 1.5σ (1.5 standard deviation effects), 10% true effects, B = 400 reps:
 | 200 | 17.0% | 0.7% |
 | 500 | 24.5% | 0.3% |
 | 1,000 | 36.5% | 0.5% |
+| 2,000 | 55.5% | 1.5% |
+| 5,000 | **80.7%** | 7.5% |
+| 10,000 | 94.8% | 33.5% |
 
-80% flag power was not reached on the grid. Recommend n ≥ 1,000 as a minimum
-(the conservative limit set in the library). For stronger or more frequent effects,
+80% flag power is first reached at n = 5,000 (the library's `n_minimum` threshold). The
+sign-flip null test is much weaker: its power is only 33.5% at n = 10,000 (it needs several
+flagged units pointing the same way, so it only has power when many units are flagged).
+These numbers are for A = 1.5σ effects in 10% of units; for stronger or more frequent effects,
 smaller n may suffice.
 
-**False-positive rate:** < 1.5% of null replications had any false flags at all n.
+**False-positive rate:** at most 2.0% of all-null replications had any false flag at any tested n (up to 10,000).
 
 ### lfsr_calibration (standing warn)
 
@@ -111,7 +116,7 @@ A typical good result looks like:
 
 ```
 verdict: warn
-  [PASS] n_minimum: n=1200 ≥ minimum 1000 (value=1200)
+  [PASS] n_minimum: n=6000 ≥ minimum 5000 (value=6000)
   [PASS] s_constant: measurement uncertainties vary (value=0.4821)
   [PASS] pi0_high: pi0=0.8234 < 0.98 (value=0.8234)
   [PASS] ll_normal_gap: ash vs normal loglik gap 8.3 is small (value=8.3)
