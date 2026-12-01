@@ -13,8 +13,15 @@ All notable changes to ebnmfast.
     `ll_normal_gap` fails at gap ≥ 100. `lfsr_calibration` stays a standing warn with no
     fail level (bounded known bias; rationale in PREREG-E4c.md §5 and HOW_TO_JUDGE.md).
   - Every check now has pass, warn, and fail tests in `tests/test_judging.py`.
-  - LRT power study (n ∈ {50,100,200,500,1000,2000}; A ∈ {1.5,1.0}; B=200; B_param=100)
-    pending — results will be published in `research/results/E4c_power.json`.
+  - LRT power study (n ∈ {50,100,200,500,1000,2000}; A ∈ {1.5,1.0}; B=200; B_param=50 after
+    computational amendment; fixed-scale grid optimization): 17/18 cells completed (n=2000 null
+    not completed; study killed at time limit — reported as found per pre-registration).
+    LRT power (A=1.5σ): 21.5%/35.0%/49.5%/85.0%/99.0%/100.0% at n=50/100/200/500/1000/2000.
+    LRT power (A=1.0σ): 9.0%/12.0%/17.0%/28.5%/50.0%/74.0% (80% not reached by n=2000).
+    Null size: 2.0%/2.0%/1.5% at n=50/100/200 (below [3%,7%] bar — conservative from fixed grid);
+    6.5% at n=500, 3.0% at n=1000 (within bar); n=2000 not completed.
+    `_N_MIN_80PCT` updated from 5,000 to **500** (first n with ≥80% LRT power, A=1.5σ).
+    Results in `research/results/E4c_power.json`.
 - Power study extension (PREREG-E4b.md, pre-registered before the run): flag power 0.555 / 0.807 / 0.948 at n = 2,000 / 5,000 / 10,000, so `n_minimum` is now 5,000 (was 1,000, a conservative placeholder). Sign-flip null-test power stays low (0.335 at n = 10,000).
 - Docs: worked-example output corrected to the real output (the heavy-tail check warns).
 - Removed stray internal labels from the parity notes.

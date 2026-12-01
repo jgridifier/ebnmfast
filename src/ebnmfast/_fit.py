@@ -8,11 +8,11 @@ import numpy as np
 
 from ._judging import Check, Report
 
-# Power-study minimum (pre-registered: PREREG-E4.md and its extension PREREG-E4b.md; results in
-# research/results/E4_power.json and E4b_power.json). At A=1.5 (1.5σ true effects), 10% fraction,
-# B=400 reps: flag power (>= 1 true effect flagged) is 0.365 at n=1000, 0.555 at n=2000,
-# 0.807 at n=5000 and 0.948 at n=10000, so 80% is first reached at n=5000.
-_N_MIN_80PCT = 5000  # smallest tested n with >= 80% power to flag at least one true 1.5σ effect
+# Power-study minimum updated by E4c (PREREG-E4c.md, results in research/results/E4c_power.json).
+# LRT null-test power (B=200, B_param=50, A=1.5σ, 10% effects): 0.215/0.350/0.495/0.850/0.990/1.000
+# at n=50/100/200/500/1000/2000, so 80% first reached at n=500.  Supersedes the flag-power minimum
+# from PREREG-E4.md/E4b.md (which was 5000 and tracked flag power, not null-test power).
+_N_MIN_80PCT = 500  # smallest tested n with >= 80% LRT null-test power (A=1.5σ, E4c study)
 
 # Hard floor: below this n the mixture-weight solver is degenerate (pre-registered PREREG-E4c.md).
 _N_HARD_FLOOR = 10
@@ -117,8 +117,8 @@ class Fit:
                 threshold=_N_MIN_80PCT,
                 reason=(
                     f"n={self.n} is below the pre-registered minimum of "
-                    f"{_N_MIN_80PCT} units for 80% power to flag ≥1 true effect "
-                    f"(PREREG-E4.md); results may be under-powered"
+                    f"{_N_MIN_80PCT} units for 80% LRT null-test power "
+                    f"(PREREG-E4c.md); results may be under-powered"
                 ),
             ))
         else:
@@ -127,7 +127,7 @@ class Fit:
                 verdict="pass",
                 value=self.n,
                 threshold=_N_MIN_80PCT,
-                reason=f"n={self.n} ≥ minimum {_N_MIN_80PCT}",
+                reason=f"n={self.n} ≥ minimum {_N_MIN_80PCT} (LRT 80% power threshold, E4c)",
             ))
 
         # 2. s_constant
