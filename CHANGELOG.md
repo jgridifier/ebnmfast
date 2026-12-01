@@ -3,6 +3,18 @@
 All notable changes to ebnmfast.
 
 ## Unreleased
+- **Step 4c redesign** (PREREG-E4c.md, pre-registered 2026-12-01 before implementation):
+  - `Fit.null_test()` default changed from sign-flip to **parametric bootstrap LRT**
+    (T = 2*(L_ash − L_null); null distribution from B bootstrap refits; check name `lrt_null`).
+    Has real power against any pattern of effects, including balanced bidirectional.
+    Sign-flip test preserved as `method='signflip'` for backward compat (check name `sign_flip_null`).
+  - **Fail levels** added for all diagnostics checks: `n_minimum` fails at n < 10;
+    `s_constant` fails at all-s-identical with n < 3; `pi0_high` fails at π₀ ≥ 0.999;
+    `ll_normal_gap` fails at gap ≥ 100. `lfsr_calibration` stays a standing warn with no
+    fail level (bounded known bias; rationale in PREREG-E4c.md §5 and HOW_TO_JUDGE.md).
+  - Every check now has pass, warn, and fail tests in `tests/test_judging.py`.
+  - LRT power study (n ∈ {50,100,200,500,1000,2000}; A ∈ {1.5,1.0}; B=200; B_param=100)
+    pending — results will be published in `research/results/E4c_power.json`.
 - Power study extension (PREREG-E4b.md, pre-registered before the run): flag power 0.555 / 0.807 / 0.948 at n = 2,000 / 5,000 / 10,000, so `n_minimum` is now 5,000 (was 1,000, a conservative placeholder). Sign-flip null-test power stays low (0.335 at n = 10,000).
 - Docs: worked-example output corrected to the real output (the heavy-tail check warns).
 - Removed stray internal labels from the parity notes.

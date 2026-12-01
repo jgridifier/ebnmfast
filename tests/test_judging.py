@@ -3,7 +3,7 @@ import numpy as np
 import pytest
 
 from ebnmfast import ebnm
-from ebnmfast._fit import _N_MIN_80PCT
+from ebnmfast._fit import Fit, _N_MIN_80PCT, _N_HARD_FLOOR
 from ebnmfast._judging import Report
 
 
@@ -34,12 +34,23 @@ def test_n_minimum_pass():
 
 def test_n_minimum_warn():
     rng = np.random.default_rng(2)
-    n = max(_N_MIN_80PCT - 100, 5)
+    n = max(_N_MIN_80PCT - 100, _N_HARD_FLOOR + 5)
     x = rng.normal(0, 1, n)
     s = rng.uniform(0.5, 1.5, n)
     fit = ebnm(x, s)
     c = _report_check(fit.diagnostics(), "n_minimum")
     assert c.verdict == "warn", c
+
+
+def test_n_minimum_fail():
+    """n below hard floor → fail."""
+    rng = np.random.default_rng(40)
+    n = _N_HARD_FLOOR - 1  # 9
+    x = rng.normal(0, 1, n)
+    s = rng.uniform(0.5, 1.5, n)
+    fit = ebnm(x, s)
+    c = _report_check(fit.diagnostics(), "n_minimum")
+    assert c.verdict == "fail", c
 
 
 # ---------------------------------------------------------------------------
@@ -58,10 +69,25 @@ def test_s_constant_pass():
 def test_s_constant_warn():
     rng = np.random.default_rng(4)
     x = rng.normal(0, 1, 200)
-    s = np.full(200, 1.0)             # all identical
+    s = np.full(200, 1.0)             # all identical, n >= 3
     fit = ebnm(x, s)
     c = _report_check(fit.diagnostics(), "s_constant")
     assert c.verdict == "warn", c
+
+
+def test_s_constant_fail():
+    """All s identical and n < 3 → fail (Fit constructed directly; ebnm requires n >= 3)."""
+    x2 = np.array([1.0, 0.5])
+    s2 = np.array([1.0, 1.0])
+    fit = Fit(
+        prior="ash", grid="exact", n=2, loglik=-2.0, pi0=0.5,
+        post_mean=np.array([0.3, 0.1]), post_sd=np.array([0.5, 0.5]),
+        ci90_lower=np.array([-0.5, -0.5]), ci90_upper=np.array([1.0, 0.5]),
+        lfsr=np.array([0.1, 0.4]), flags=np.array([True, False]),
+        _x=x2, _s=s2, _mode=0.0,
+    )
+    c = _report_check(fit.diagnostics(), "s_constant")
+    assert c.verdict == "fail", c
 
 
 # ---------------------------------------------------------------------------
@@ -81,14 +107,26 @@ def test_pi0_high_pass():
 
 
 def test_pi0_high_warn():
-    """Pure noise → pi0 near 1."""
-    rng = np.random.default_rng(6)
+    """Sparse weak effects → pi0 in (0.98, 0.999)."""
+    rng = np.random.default_rng(3)
     n = 500
-    x = rng.normal(0, 0.01, n)        # signal/noise → 0
+    theta = np.where(rng.random(n) < 0.02, rng.normal(2.5, 0.3, n), 0.0)
     s = np.ones(n)
+    x = theta + rng.standard_normal(n)
     fit = ebnm(x, s)
     c = _report_check(fit.diagnostics(), "pi0_high")
     assert c.verdict == "warn", f"pi0={fit.pi0}"
+
+
+def test_pi0_high_fail():
+    """Essentially pure noise (signal/noise → 0) → pi0 >= 0.999 → fail."""
+    rng = np.random.default_rng(42)
+    n = 500
+    x = rng.normal(0, 1e-6, n)
+    s = np.ones(n) * 10.0
+    fit = ebnm(x, s)
+    c = _report_check(fit.diagnostics(), "pi0_high")
+    assert c.verdict == "fail", f"pi0={fit.pi0}"
 
 
 # ---------------------------------------------------------------------------
@@ -107,12 +145,11 @@ def test_ll_normal_gap_pass():
 
 
 def test_ll_normal_gap_warn():
-    """Heavy-tailed data (many large effects) → big gap."""
-    rng = np.random.default_rng(8)
-    n = 300
-    # Cauchy-like: many large observations
-    x = rng.standard_cauchy(n) * 2.0
-    s = np.ones(n) * 0.5   # tight s, large x → heavier tails
+    """Moderately heavy-tailed data (t_5) → gap in (10, 100) → warn."""
+    rng = np.random.default_rng(1)
+    n = 100
+    x = rng.standard_t(5, n) * 2.0
+    s = np.ones(n)
     fit = ebnm(x, s, prior="ash")
     c = _report_check(fit.diagnostics(), "ll_normal_gap")
     assert c.verdict == "warn", c
@@ -126,6 +163,17 @@ def test_ll_normal_gap_pass_for_non_ash():
     fit = ebnm(x, s, prior="normal")
     c = _report_check(fit.diagnostics(), "ll_normal_gap")
     assert c.verdict == "pass", c
+
+
+def test_ll_normal_gap_fail():
+    """Severely heavy-tailed data (Cauchy with tiny s) → gap >= 100 → fail."""
+    rng = np.random.default_rng(13)
+    n = 500
+    x = rng.standard_cauchy(n) * 50.0
+    s = np.ones(n) * 0.1
+    fit = ebnm(x, s, prior="ash")
+    c = _report_check(fit.diagnostics(), "ll_normal_gap")
+    assert c.verdict == "fail", c
 
 
 # ---------------------------------------------------------------------------
@@ -151,37 +199,49 @@ def test_lfsr_calibration_value():
 
 
 # ---------------------------------------------------------------------------
-# null_test: sign_flip_null
+# null_test: LRT (default)
 # ---------------------------------------------------------------------------
 
-def test_null_test_pass():
-    """Strong directional signal → null rejected."""
+def test_null_test_lrt_pass():
+    """Strong signal → LRT null rejected (pass)."""
     rng = np.random.default_rng(20)
     n = 1000
-    # All effects positive and large → strong directional signal
     theta = np.where(rng.random(n) < 0.30, 4.0, 0.0)
     s = np.ones(n)
     x = theta + s * rng.standard_normal(n)
     fit = ebnm(x, s)
     report = fit.null_test(B=200, seed=99)
-    c = _report_check(report, "sign_flip_null")
-    assert c.verdict == "pass", f"p={c.value}, flags={fit.flags.sum()}"
+    c = _report_check(report, "lrt_null")
+    assert c.verdict == "pass", f"p={c.value}"
 
 
-def test_null_test_fail():
-    """Pure noise or no flags → null not rejected."""
+def test_null_test_lrt_fail():
+    """Pure noise → LRT null not rejected (fail)."""
     rng = np.random.default_rng(21)
     n = 200
-    x = rng.normal(0, 0.01, n)   # signal/noise → 0
+    x = rng.normal(0, 0.01, n)
     s = np.ones(n)
     fit = ebnm(x, s)
     report = fit.null_test(B=200, seed=100)
-    c = _report_check(report, "sign_flip_null")
+    c = _report_check(report, "lrt_null")
     assert c.verdict == "fail", f"p={c.value}"
 
 
-def test_null_test_p_value_range():
-    """P-value is in (0, 1] when there are flags, else value is None."""
+def test_null_test_lrt_warn():
+    """Weak/sparse effects → LRT borderline (warn)."""
+    rng = np.random.default_rng(101)
+    n = 100
+    theta = np.where(rng.random(n) < 0.10, rng.normal(2.0, 0.5, n), 0.0)
+    s = np.ones(n)
+    x = theta + rng.standard_normal(n)
+    fit = ebnm(x, s)
+    report = fit.null_test(B=200, seed=42)
+    c = _report_check(report, "lrt_null")
+    assert c.verdict == "warn", f"p={c.value}"
+
+
+def test_null_test_lrt_p_value_range():
+    """LRT p-value is in (0, 1]."""
     rng = np.random.default_rng(20)
     n = 1000
     theta = np.where(rng.random(n) < 0.30, 4.0, 0.0)
@@ -189,6 +249,62 @@ def test_null_test_p_value_range():
     x = theta + rng.standard_normal(n)
     fit = ebnm(x, s)
     report = fit.null_test(B=50, seed=42)
+    c = _report_check(report, "lrt_null")
+    assert c.value is not None
+    assert 0.0 < c.value <= 1.0
+
+
+# ---------------------------------------------------------------------------
+# null_test: sign_flip_null (backward compatibility via method='signflip')
+# ---------------------------------------------------------------------------
+
+def test_null_test_signflip_pass():
+    """Strong directional signal → sign-flip null rejected."""
+    rng = np.random.default_rng(20)
+    n = 1000
+    theta = np.where(rng.random(n) < 0.30, 4.0, 0.0)
+    s = np.ones(n)
+    x = theta + s * rng.standard_normal(n)
+    fit = ebnm(x, s)
+    report = fit.null_test(B=200, seed=99, method="signflip")
+    c = _report_check(report, "sign_flip_null")
+    assert c.verdict == "pass", f"p={c.value}, flags={fit.flags.sum()}"
+
+
+def test_null_test_signflip_fail():
+    """Pure noise → sign-flip null not rejected."""
+    rng = np.random.default_rng(21)
+    n = 200
+    x = rng.normal(0, 0.01, n)
+    s = np.ones(n)
+    fit = ebnm(x, s)
+    report = fit.null_test(B=200, seed=100, method="signflip")
+    c = _report_check(report, "sign_flip_null")
+    assert c.verdict == "fail", f"p={c.value}"
+
+
+def test_null_test_signflip_warn():
+    """Moderate effects → sign-flip borderline (warn)."""
+    rng = np.random.default_rng(200)
+    n = 500
+    theta = np.where(rng.random(n) < 0.10, rng.normal(2.5, 0.3, n), 0.0)
+    s = np.ones(n)
+    x = theta + rng.standard_normal(n)
+    fit = ebnm(x, s)
+    report = fit.null_test(B=400, seed=42, method="signflip")
+    c = _report_check(report, "sign_flip_null")
+    assert c.verdict == "warn", f"p={c.value}"
+
+
+def test_null_test_signflip_p_value_range():
+    """Sign-flip p-value is in (0, 1] when there are flags."""
+    rng = np.random.default_rng(20)
+    n = 1000
+    theta = np.where(rng.random(n) < 0.30, 4.0, 0.0)
+    s = np.ones(n)
+    x = theta + rng.standard_normal(n)
+    fit = ebnm(x, s)
+    report = fit.null_test(B=50, seed=42, method="signflip")
     c = _report_check(report, "sign_flip_null")
     assert fit.flags.sum() > 0, "expected flags for strong signal"
     assert c.value is not None

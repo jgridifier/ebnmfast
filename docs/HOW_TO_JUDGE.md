@@ -10,7 +10,7 @@ print(fit.null_test(B=200))
 ```
 
 A `warn` verdict on `diagnostics()` is expected (the lfsr calibration check is
-always `warn`). A `fail` verdict on any other check means do not trust the results.
+always `warn`). A `fail` verdict on any check means do not trust the results.
 
 ---
 
@@ -20,15 +20,15 @@ always `warn`). A `fail` verdict on any other check means do not trust the resul
 
 | Check | What it looks at | Pass | Warn | Fail |
 |---|---|---|---|---|
-| `n_minimum` | n vs power-study minimum | n ≥ 5,000 | n < 5,000 | — |
-| `s_constant` | variability of s values | s values vary | all s identical | — |
-| `pi0_high` | null fraction π₀ | π₀ < 0.98 | π₀ ≥ 0.98 | — |
-| `ll_normal_gap` | ash vs normal loglik gap | gap < 10 | gap ≥ 10 | — |
+| `n_minimum` | n vs power-study minimum | n ≥ 5,000 | 10 ≤ n < 5,000 | n < 10 |
+| `s_constant` | variability of s values | s values vary | all s identical, n ≥ 3 | all s identical, n < 3 |
+| `pi0_high` | null fraction π₀ | π₀ < 0.98 | 0.98 ≤ π₀ < 0.999 | π₀ ≥ 0.999 |
+| `ll_normal_gap` | ash vs normal loglik gap | gap < 10 | 10 ≤ gap < 100 | gap ≥ 100 |
 | `lfsr_calibration` | known calibration limitation | — | always | — |
 
 ### n_minimum
 
-**Minimum n for 80% flag power: 5,000 units (null-test power: not reached up to 10,000).**
+**Minimum n for 80% flag power: 5,000 units (sign-flip null-test power: not reached up to 10,000; LRT power: see E4c results).**
 
 Pre-registered power study (PREREG-E4.md, results in research/results/E4_power.json; extended to larger n by PREREG-E4b.md, results in research/results/E4b_power.json):
 at A = 1.5σ (1.5 standard deviation effects), 10% true effects, B = 400 reps:
@@ -65,18 +65,29 @@ This check is **always warn**. The lfsr calibration was off by 5.4 points in the
 
 ## The null test
 
-`fit.null_test(B=200)` runs a sign-flip test using the **sum of posterior means
-for flagged units** (lfsr < 0.05) as the test statistic.
+`fit.null_test(B=200)` runs a **parametric bootstrap likelihood-ratio test** (default,
+method='lrt', PREREG-E4c.md). The LRT statistic T = 2*(L_ash − L_null) compares the
+ash fit to the pure null model (x_i ~ N(0, s_i²)). The null distribution is simulated
+by drawing B bootstrap datasets x* ~ N(0, s_i²), refitting ash on each, and computing
+T* for each. p = (1 + #{T* ≥ T}) / (B + 1).
 
-- **pass** (p < 0.05): flagged effects have a consistent direction; evidence for
-  real effects in one direction.
-- **warn** (0.05 ≤ p < 0.20): weak or marginal directional signal.
-- **fail** (p ≥ 0.20): flagged effects have no net direction, or there are no flags.
+- **pass** (p < 0.05): data is not consistent with the all-null model; evidence for
+  real effects.
+- **warn** (0.05 ≤ p < 0.20): borderline; weak evidence against the all-null model.
+- **fail** (p ≥ 0.20): data is consistent with the all-null model.
 
-**Important limitation:** this test has power only against *net directional* effects
-(all effects positive, or all negative). For balanced bidirectional effects (some
-positive, some negative), the test has essentially no power. Use `diagnostics()`
-checks (pi0_high, ll_normal_gap) to assess signal strength in that case.
+The LRT has real power against any pattern of non-zero effects, including balanced
+bidirectional effects (unlike the sign-flip test).
+
+**Legacy sign-flip test:** `fit.null_test(B=200, method='signflip')` runs the original
+sign-flip test on the sum of posterior means for flagged units (check name `sign_flip_null`).
+Preserved for backward compatibility and direct replication of E4/E4b results. It has
+power only against net-directional effects (≤ 0.7% power at n ≤ 2,000; see E4b results).
+
+**lfsr_calibration no fail level:** The miscalibration is a bounded, known bias (5.4
+points in the 0.2–0.5 bin) accepted as a standing limitation. There is no principled
+threshold at which this bias becomes "too large" beyond the documented value, so it
+stays a standing warn with no fail level (PREREG-E4c.md §5).
 
 ---
 

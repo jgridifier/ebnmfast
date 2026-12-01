@@ -14,6 +14,9 @@ from ._judging import Check, Report
 # 0.807 at n=5000 and 0.948 at n=10000, so 80% is first reached at n=5000.
 _N_MIN_80PCT = 5000  # smallest tested n with >= 80% power to flag at least one true 1.5σ effect
 
+# Hard floor: below this n the mixture-weight solver is degenerate (pre-registered PREREG-E4c.md).
+_N_HARD_FLOOR = 10
+
 
 @dataclass
 class Fit:
@@ -94,7 +97,19 @@ class Fit:
         checks: list[Check] = []
 
         # 1. n_minimum
-        if self.n < _N_MIN_80PCT:
+        if self.n < _N_HARD_FLOOR:
+            checks.append(Check(
+                name="n_minimum",
+                verdict="fail",
+                value=self.n,
+                threshold=_N_HARD_FLOOR,
+                reason=(
+                    f"n={self.n} is below the hard floor of {_N_HARD_FLOOR}; "
+                    "the mixture-weight solver is degenerate at this sample size "
+                    "(PREREG-E4c.md)"
+                ),
+            ))
+        elif self.n < _N_MIN_80PCT:
             checks.append(Check(
                 name="n_minimum",
                 verdict="warn",
@@ -116,20 +131,32 @@ class Fit:
             ))
 
         # 2. s_constant
-        s_range = float(self.post_sd.max() - self.post_sd.min()) if len(self.post_sd) > 1 else 0.0
         s_arr = self._s
         s_cv = float((s_arr.max() - s_arr.min()) / (s_arr.mean() + 1e-15))
         if s_cv < 0.001:
-            checks.append(Check(
-                name="s_constant",
-                verdict="warn",
-                value=round(float(s_arr[0]), 6),
-                threshold=None,
-                reason=(
-                    "all measurement uncertainties are identical; if estimated "
-                    "from limited replicates the uncertainty may be understated"
-                ),
-            ))
+            if len(s_arr) < 3:
+                checks.append(Check(
+                    name="s_constant",
+                    verdict="fail",
+                    value=round(float(s_arr[0]), 6),
+                    threshold=None,
+                    reason=(
+                        f"all measurement uncertainties are identical and n={len(s_arr)} < 3; "
+                        "cannot estimate a prior from fewer than 3 observations with constant s "
+                        "(PREREG-E4c.md)"
+                    ),
+                ))
+            else:
+                checks.append(Check(
+                    name="s_constant",
+                    verdict="warn",
+                    value=round(float(s_arr[0]), 6),
+                    threshold=None,
+                    reason=(
+                        "all measurement uncertainties are identical; if estimated "
+                        "from limited replicates the uncertainty may be understated"
+                    ),
+                ))
         else:
             checks.append(Check(
                 name="s_constant",
@@ -140,7 +167,19 @@ class Fit:
             ))
 
         # 3. pi0_high
-        if self.pi0 > 0.98:
+        if self.pi0 >= 0.999:
+            checks.append(Check(
+                name="pi0_high",
+                verdict="fail",
+                value=round(self.pi0, 4),
+                threshold=0.999,
+                reason=(
+                    f"pi0={self.pi0:.4f} ≥ 0.999 — essentially all mass is on the null; "
+                    "flagging is meaningless and lfsr estimates are unreliable "
+                    "(PREREG-E4c.md)"
+                ),
+            ))
+        elif self.pi0 > 0.98:
             checks.append(Check(
                 name="pi0_high",
                 verdict="warn",
@@ -165,7 +204,19 @@ class Fit:
             from ._core import fit_normal
             res_n = fit_normal(self._x, self._s, self._mode)
             gap = self.loglik - res_n["loglik"]
-            if gap > 10.0:
+            if gap >= 100.0:
+                checks.append(Check(
+                    name="ll_normal_gap",
+                    verdict="fail",
+                    value=round(gap, 2),
+                    threshold=100.0,
+                    reason=(
+                        f"ash loglik exceeds normal loglik by {gap:.1f}; "
+                        "data is severely heavy-tailed — lfsr estimates are unreliable "
+                        "(PREREG-E4c.md)"
+                    ),
+                ))
+            elif gap > 10.0:
                 checks.append(Check(
                     name="ll_normal_gap",
                     verdict="warn",
@@ -209,51 +260,116 @@ class Fit:
 
         return Report(checks=checks)
 
-    def null_test(self, B: int = 200, seed: int | None = None) -> Report:
-        """Sign-flip null test.
-
-        Under the null that all effects are zero, the sign of each observation
-        is exchangeable.  For the ash model (symmetric prior, mode=0) the
-        marginal log-likelihood is invariant to sign-flipping, so the test uses
-        the **sum of posterior means for flagged units** as the test statistic.
-        Flipping the sign of x_i flips the sign of its posterior mean, leaving
-        the flag membership unchanged, so the null distribution is exactly the
-        distribution of sum_flagged (s_i · pm_i) for independent random signs
-        s_i ∈ {±1}.  No model refitting is needed.
+    def null_test(
+        self,
+        B: int = 200,
+        seed: int | None = None,
+        method: Literal["lrt", "signflip"] = "lrt",
+    ) -> Report:
+        """Null test for the presence of real effects.
 
         Parameters
         ----------
         B : int
-            Number of sign-flip draws for the null distribution (default 200).
+            Number of bootstrap / sign-flip draws (default 200).
             Minimum resolvable p-value is 1/(B+1).
         seed : int or None
             Random seed for reproducibility.
+        method : {'lrt', 'signflip'}
+            Test method.
+
+            ``'lrt'`` (default) — Parametric bootstrap likelihood-ratio test.
+            The LRT statistic is T = 2*(L_ash − L_null) where L_null is the
+            log-likelihood under x_i ~ N(0, s_i^2).  The null distribution is
+            obtained by simulating B datasets x* ~ N(0, s_i^2), refitting ash,
+            and computing T* for each.  Has real power against any pattern of
+            non-zero effects, including bidirectional (PREREG-E4c.md).
+
+            ``'signflip'`` — Legacy sign-flip test on the sum of posterior means
+            for flagged units (lfsr < 0.05).  Preserved for backward compatibility
+            and direct replication of E4/E4b results.  **Not the default** because
+            it has power only against *net directional* effects: the symmetric
+            prior makes the ash log-likelihood invariant to sign-flipping, so the
+            null distribution is computed without refitting, but this same
+            invariance means the test has essentially no power against balanced
+            bidirectional effects (≤ 0.7% power at n ≤ 2,000; see E4b results).
 
         Returns
         -------
-        Report with one check 'sign_flip_null'.
+        Report with one check: 'lrt_null' (method='lrt') or 'sign_flip_null'
+        (method='signflip').
 
         Verdict
         -------
-        pass  — null rejected (p < 0.05): flagged effects are directionally
-                consistent; detectable signal present.
-        warn  — borderline (0.05 ≤ p < 0.20): weak or marginal directional
-                signal.
-        fail  — null not rejected (p ≥ 0.20): flagged effects have no net
-                direction; data compatible with no effects, or effects are
-                equally split between signs.
-
-        Note
-        ----
-        This test has power only against *net directional* effects (effects
-        predominantly in one direction).  For balanced bidirectional effects
-        it has little power; use diagnostics() (pi0_high, ll_normal_gap)
-        instead.
+        pass  — null rejected (p < 0.05).
+        warn  — borderline (0.05 ≤ p < 0.20).
+        fail  — null not rejected (p ≥ 0.20).
         """
+        if method == "lrt":
+            return self._null_test_lrt(B=B, seed=seed)
+        elif method == "signflip":
+            return self._null_test_signflip(B=B, seed=seed)
+        else:
+            raise ValueError(f"method must be 'lrt' or 'signflip'; got {method!r}")
+
+    def _null_test_lrt(self, B: int, seed: int | None) -> Report:
+        """Parametric bootstrap LRT null test (default; PREREG-E4c.md)."""
+        from ._core import fit_ash
+        from scipy import stats as _stats
+
+        x, s = self._x, self._s
+
+        # Null log-likelihood: sum_i log N(x_i; 0, s_i^2)
+        L_null = float(np.sum(_stats.norm.logpdf(x, 0.0, s)))
+        T_obs = max(0.0, 2.0 * (self.loglik - L_null))
+
+        rng = np.random.default_rng(seed)
+        n_ge = 0
+        for _ in range(B):
+            x_star = rng.normal(0.0, s)
+            L_null_star = float(np.sum(_stats.norm.logpdf(x_star, 0.0, s)))
+            raw_star = fit_ash(x_star, s, mode=self._mode)
+            T_star = max(0.0, 2.0 * (raw_star["loglik"] - L_null_star))
+            if T_star >= T_obs:
+                n_ge += 1
+
+        p_value = (n_ge + 1) / (B + 1)
+
+        if p_value < 0.05:
+            verdict: Literal["pass", "warn", "fail"] = "pass"
+            reason = (
+                f"LRT null rejected: p={p_value:.4f} < 0.05 "
+                f"(T_obs={T_obs:.2f}; {n_ge}/{B} bootstrap T* ≥ T_obs); "
+                "data is not consistent with the all-null model"
+            )
+        elif p_value < 0.20:
+            verdict = "warn"
+            reason = (
+                f"LRT borderline: p={p_value:.4f} (0.05–0.20); "
+                f"T_obs={T_obs:.2f}; weak evidence against the all-null model"
+            )
+        else:
+            verdict = "fail"
+            reason = (
+                f"LRT null not rejected: p={p_value:.4f} ≥ 0.20 "
+                f"(T_obs={T_obs:.2f}; {n_ge}/{B} bootstrap T* ≥ T_obs); "
+                "data is consistent with the all-null model"
+            )
+
+        return Report(checks=[Check(
+            name="lrt_null",
+            verdict=verdict,
+            value=round(p_value, 5),
+            threshold=0.05,
+            reason=reason,
+        )])
+
+    def _null_test_signflip(self, B: int, seed: int | None) -> Report:
+        """Legacy sign-flip null test (method='signflip'; see null_test docstring)."""
         pm_flagged = self.post_mean[self.flags]
 
         if len(pm_flagged) == 0:
-            check = Check(
+            return Report(checks=[Check(
                 name="sign_flip_null",
                 verdict="fail",
                 value=None,
@@ -262,8 +378,7 @@ class Fit:
                     "no flags (lfsr < 0.05): nothing to test; "
                     "data appears compatible with no effects"
                 ),
-            )
-            return Report(checks=[check])
+            )])
 
         T_obs = float(np.sum(pm_flagged))
         rng = np.random.default_rng(seed)
@@ -297,11 +412,10 @@ class Fit:
                 "flagged effects have no net direction — may be noise or balanced effects"
             )
 
-        check = Check(
+        return Report(checks=[Check(
             name="sign_flip_null",
             verdict=verdict,
             value=round(p_value, 5),
             threshold=0.05,
             reason=reason,
-        )
-        return Report(checks=[check])
+        )])
