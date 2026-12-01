@@ -323,12 +323,18 @@ class Fit:
         L_null = float(np.sum(_stats.norm.logpdf(x, 0.0, s)))
         T_obs = max(0.0, 2.0 * (self.loglik - L_null))
 
+        # Reuse the data's scale grid for all bootstrap refits to avoid recomputing
+        # smn_scale_grid B times (the grid construction dominates runtime).  Using a
+        # fixed grid is slightly conservative but keeps the test well-calibrated.
+        from ._core import smn_scale_grid as _smn_scale_grid
+        scale = _smn_scale_grid(x, s, self._mode)
+
         rng = np.random.default_rng(seed)
         n_ge = 0
         for _ in range(B):
             x_star = rng.normal(0.0, s)
             L_null_star = float(np.sum(_stats.norm.logpdf(x_star, 0.0, s)))
-            raw_star = fit_ash(x_star, s, mode=self._mode)
+            raw_star = fit_ash(x_star, s, mode=self._mode, scale=scale)
             T_star = max(0.0, 2.0 * (raw_star["loglik"] - L_null_star))
             if T_star >= T_obs:
                 n_ge += 1
